@@ -25,3 +25,152 @@ Once the context scrolls out of the window — it’s forgotten.
 
 A great RAG system is not “just call the LLM with a prompt.”
 It’s about orchestrating the three memories correctly.
+
+-------------------------------------------------------------------------------------------------------------------------------
+
+The real backbone of AI - Neural Network
+
+Mainly structured math + learned experience. And the better the data, the smarter the network becomes. 
+
+We often do not know what goes behind the scenes and how the model knows, what it knows- when someone asks something. As simple set of weight, predicting smoothly the next possible outcome and thereby forming the entire layer of responses. Neural network, organises the neuron's and weights, combining learned patterns to make predictions, much like a human brain processes inputs to decide an output, without actually ‘understanding’ the problem.
+
+In nutshell - Neural network consisting of many neuron or one, helps form a needful reply to a specific problem.
+
+But a lot happens behind the scenes - 
+Initialisation process of Neural network - the network architecture first:
+>Number of layers (input, hidden, output)
+>Number of neurons per layer
+>Activation functions
+How layers are connected
+At this point, weights and biases are initialised randomly.
+
+And then comes the training part, where the initialised weights undergo a layer of epochs consisting of forward propagation, activation , cost , back propagation , and finally ending up to become a trained network.
+
+Takeaway: AI doesn’t memorize rules. It learns patterns in data via weights. When a new query comes in, the network uses its learned weights to make an informed prediction.
+
+--
+Let’s suppose I have a query, what will happen eventually to find weights is.
+
+Step1 Inputs: Features that impact the query
+
+Step2 Weights: Random initially, then learned via backpropagation
+
+Step3 Bias: Also learned via backpropagation
+
+Step4 Activation: Adds non-linearity; important for complex problems (Sigmoid, ReLU, Tanh, Softmax)
+
+Step5 Cost Function: Measures deviation between predicted value and truth; higher deviation → higher cost
+
+Step6 Backpropagation: Adjusts weights and bias to minimize cost
+
+Step 6 Hidden Layers: Intermediate layers that learn complex representations
+
+
+Linear Regression = special neural network with no hidden layer and no activation — predicts numeric outputs directly.
+
+Training Modes:
+Stochastic: 1 sample at a time
+Mini-batch: Small batches, most common
+Batch: Entire dataset
+
+Example to brief above steps - 
+
+
+Step 1️⃣ Choose inputs (features)
+We decide what affects the decision.
+Feature	Meaning	Value
+Age	Normalized age	0.6
+Income	Normalized income	0.8
+Input vector:
+x=[0.6, 0.8]
+
+Step 2️⃣ Model choice
+We choose logistic regression (a neural network with activation).
+Model equation:
+z=w1​x1​+w2​x2​+b
+y^​=σ(z)
+
+Step 3️⃣ Initialize parameters (random start)
+w1​=2,w2​=3,b=−1
+
+Step 4️⃣ Forward propagation (raw score)
+Multiply inputs with weights:
+z=(0.6×2)+(0.8×3)−1
+z=1.2+2.4−1=2.6
+👉 This is NOT a probability
+
+Step 5️⃣ Apply activation function (Sigmoid)
+y^​=σ(2.6)=1+e−2.61​≈93%
+
+Interpretation:Model predicts 93% probability customer will buy insurance
+
+📌 Activation converted a raw score into probability
+
+Step 6️⃣ Ground truth (actual label)
+Customer	Bought insurance?
+This one	YES → 1
+
+Step 7️⃣ Cost function (Binary Cross-Entropy)
+Cost
+Cost=−[ylog(y^​)+(1−y)log(1−y^​)]
+=−[1⋅log(0.93)]≈0.07
+Low cost → good prediction ✅
+
+Step 8️⃣ Backpropagation (intuition)
+Prediction slightly less than 1
+Increase weights slightly
+Reduce future error
+Weights update:
+w=w−η∂w/∂J
+​
+​Step 9️⃣ Repeat for many customers (training)
+After many examples:
+Weights stabilize
+Model learns patterns
+
+
+Mainly , Neural network consisting of many neuron or one
+
+1️⃣ Neural network = many neurons
+True for almost all practical neural networks
+A neural network is a collection of neurons arranged in layers
+Input layer → hidden layer(s) → output layer
+Each neuron has its own weights, bias, activation
+Layers of neurons allow the network to capture complex patterns
+
+2️⃣ Can a neural network be just one neuron?
+✅ Yes, in very simple cases:
+Linear regression
+Logistic regression
+Single-neuron perceptron
+In this case:
+1 neuron = 1 neural network
+It can only capture very simple patterns (linear or basic non-linear)
+
+
+Do keep in mind , Neural Network exists before training ?
+
+1️⃣ Neural network exists before training
+You define the network architecture first:
+Number of layers (input, hidden, output)
+Number of neurons per layer
+Activation functions
+How layers are connected
+At this point, weights and biases are initialized randomly.
+📌 The neural network is already “assigned” — it just doesn’t know anything yet.
+
+2️⃣ Training = assigning meaning to weights
+Forward propagation → compute outputs
+Cost → measure error
+Backpropagation → adjust weights
+During training:
+Weights and biases are updated gradually to encode knowledge.
+After training: the same neural network now has learned weights
+These weights are what the network “knows”
+
+| Step            | What exists          | What is learned                    |
+| --------------- | -------------------- | ---------------------------------- |
+| Before training | Network architecture | Random weights & bias              |
+| During training | Network + data       | Optimized weights & bias           |
+| After training  | Trained network      | Knowledge stored in weights & bias |
+
