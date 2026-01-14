@@ -174,12 +174,22 @@ These weights are what the network “knows”
 | During training | Network + data       | Optimized weights & bias           |
 | After training  | Trained network      | Knowledge stored in weights & bias |
 
+-----------------------------------------------------------------------------------------------------------------------
+Understand transformer - what goes around LLM and its generation.
 
 Transformers is a kind of neural network.
 Each model like GPT,Claude works on Transformer Architecture.
-In RAG architecture, when system prompt+USer query +Relevant Documents gets to LLM for reasoning. They are converted into token (tokenization is text to token conversion),
-then the tokens are converted into Embeddinngs(vector).
+In a RAG setup, the system prompt, user query, and retrieved documents are concatenated into a single token sequence. The sequence is tokenized and converted into embeddings, forming a tensor of shape [sequence_length × hidden_dimension].
 All the values (system prompt_user query+relevant document form a single vector which is called Tensor.
-Tensor goes through each layer of self attention 
+This tensor passes through multiple transformer layers, each with its own fixed, learned parameters.
+As the tensor flows through layers, representations are progressively transformed, and properties like syntax, semantics, and context emerge naturally across depth — not because layers are explicitly assigned tasks, but because this helps minimize prediction error during training.
+
+Ex - lets take an analogy - if a model is composed of 80 layers(80 layers of different parameters for evaluation)
+where 1-30 layers of the model are grammar understanding
+30-60 layers are understanding the sentence formation
+60-80 layers form the context out of the input and thereby generating a response.
+
+-----------------------------------------------------------------------------------------------------------------------
+
 
 
