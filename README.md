@@ -174,3 +174,12 @@ These weights are what the network “knows”
 | During training | Network + data       | Optimized weights & bias           |
 | After training  | Trained network      | Knowledge stored in weights & bias |
 
+
+Transformers is a kind of neural network.
+Each model like GPT,Claude works on Transformer Architecture.
+In RAG architecture, when system prompt+USer query +Relevant Documents gets to LLM for reasoning. They are converted into token (tokenization is text to token conversion),
+then the tokens are converted into Embeddinngs(vector).
+All the values (system prompt_user query+relevant document form a single vector which is called Tensor.
+Tensor goes through each layer of self attention 
+
+
