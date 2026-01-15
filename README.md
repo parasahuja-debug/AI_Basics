@@ -200,21 +200,21 @@ Input goes in - it meets majorly
    2. Multi Head (input is looked at from multiple perspectives or different pair of word at one point in time) GPT,Claude
 3. Feed Forward Neural Network
 
-Each layer has Attention and FFNN.
+Each layer has Attention and FFNN (with Residual Combination and Layer Normalisation remaining the same)
 
 1. Attention - Inside Attention there are
-  1. Query , key , Value vector (for each word) - Made by learned weights (Qw,Kw,Vw) multiply with input.
-  2. Dot product(nothing but Attention Score) - Query * Key - Qeachword *Kallother word -- find how relevant each word is to other words.
-  3. Attention Score normalized by softmax function - form Attention weights(normalised Attention score).
-  4. Combined attention of each word is the output
+   1. Query , key , Value vector (for each word) - Made by learned weights (Qw,Kw,Vw) multiply with input.
+   2. Dot product(nothing but Attention Score) - Query * Key - Qeachword *Kallother word -- find how relevant each word is to other words.
+   3. Attention Score normalized by softmax function - form Attention weights(normalised Attention score).
+   4. Combined attention of each word is the output
 
 2. Residual Combination - input of attention  + output of attention
 3. Layer normalisation - helps bring stability (helps reduce risk of gradient exploding)
 
 4. FFNN - Has two linear transformation + Activation Function
-  1. First Linear transformation - takes input of Attention and expands the input dimension
-  2. RELU - brings nonlinearity and understand complex relationship
-  3. Second Linear transformation - brings the dimension back to the original input dimension
+   1. First Linear transformation - takes input of Attention and expands the input dimension
+   2. RELU - brings nonlinearity and understand complex relationship
+   3. Second Linear transformation - brings the dimension back to the original input dimension
 
 5. Residual Combination - input of FFNN + output of FFNN
 6. Layer normalisation - helps bring stability (helps reduce risk of gradient exploding)
