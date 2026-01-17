@@ -2,7 +2,7 @@
 I will cover the important terminologies here for AI.
 
 
-Memory in AI Agents - 
+# Memory in AI Agents - 
 
 When we talk about “memory” in AI systems, we’re really talking about three very different layers — and understanding them is critical when you’re building a solid RAG. 
 
@@ -28,7 +28,7 @@ It’s about orchestrating the three memories correctly.
 
 -------------------------------------------------------------------------------------------------------------------------------
 
-The real backbone of AI - Neural Network
+# The real backbone of AI - Neural Network
 
 Mainly structured math + learned experience. And the better the data, the smarter the network becomes. 
 
@@ -175,7 +175,7 @@ These weights are what the network “knows”
 | After training  | Trained network      | Knowledge stored in weights & bias |
 
 -----------------------------------------------------------------------------------------------------------------------
-Understand transformer - what goes around LLM and its generation.
+# Understand transformer - what goes around LLM and its generation.
 
 Transformers is a kind of neural network.
 Each model like GPT,Claude works on Transformer Architecture.
@@ -191,7 +191,7 @@ where 1-30 layers of the model are grammar understanding
 
 -----------------------------------------------------------------------------------------------------------------------
 
-What goes inside the layers -
+# What goes inside the layers -
 
 Layers has some weights (learned during the training - specially through backpropogation in Neural Network which helps to reduce the loss/cost) - See neural network above.
 Input goes in - it meets majorly
@@ -200,7 +200,7 @@ Input goes in - it meets majorly
    2. Multi Head (input is looked at from multiple perspectives or different pair of word at one point in time) GPT,Claude
 3. Feed Forward Neural Network
 
-Each layer has Attention and FFNN (with Residual Combination and Layer Normalisation remaining the same)
+**Each layer has Attention and FFNN (with Residual Combination and Layer Normalisation remaining the same)**
 
 1. Attention - Inside Attention there are
    1. Query , key , Value vector (for each word) - Made by learned weights (Qw,Kw,Vw) multiply with input.
@@ -218,5 +218,45 @@ Each layer has Attention and FFNN (with Residual Combination and Layer Normalisa
 
 5. Residual Combination - input of FFNN + output of FFNN
 6. Layer normalisation - helps bring stability (helps reduce risk of gradient exploding)
+
+-----------------------------------------------------------------------------------------------------------------------
+
+Vector DB - 
+
+# Storage and Its Role in AI: Why It Matters
+
+In AI, storage isn’t just about keeping data—it’s about how you store(HNSW,IVF,Flat,IVF-Flat,IVF-PQ), structure, and retrieve it efficiently.
+
+The choices you make around storage impact two major factors:
+- Maintenance -> how easy it is to manage your data. Some Vector DB offers zero ops while some demand huge operation.
+- Scale -> how well your system grows with your data. A large volume of Vector storage or a small amount of.
+
+**Vector DB**
+1. Milvus - High maintenance/Very High Scale
+2. Pinecone - No maintanence/High Scale
+3. Qdrant - Medium Maintanence/High Scale
+4. Chroma - Local Dev/Low Scale
+
+Decision-making becomes easier when you truly understand your environment, your enterprise, and especially your data.
+Understanding if you need high volume of data, if you want high recall(more right answers), low latency(easy retireval)
+
+Once that’s clear, the next layer is the math behind storage and retrieval:
+   - Which data structures to use based on your target latency and recall - HNSW(graph based),IVF(cluster/storage),Flat(high recall as whole query is searched),IVF-Flat(cluster but same query finding), IVF-PQ(compressed cluster)
+   - Which similarity metrics to choose for your specific data type - Cosine(text embeddings),Euclidean L2(image/diagram),Product(Prenormalised Vectors-Size is same across or not crossed the line)
+
+Choosing the right structure isn’t about brute force, it’s about smart engineering to meet requirements efficiently.
+
+**A common challenge in AI product development:**
+   - Product owners want higher recall (accuracy)
+   - Developers want lower latency (speed)
+Bridging this gap requires a clear understanding of both: the requirements and the tools you use to meet them.
+
+Ultimately, honoring the requirement gathering process helps you pick the right database, the right storage design, and the right query strategy—ensuring your AI system is both fast and accurate.
+
+**Whole Architecture -**
+1. Process of Insert
+Input(Vectors) - HNSW/IVF/others (ef_construction - find how many to ask before getting to right place) - ANN to find the closest one(where to sit the incoming vector) -push the data
+2. Process of Retrieval 
+Query(vectors) - HNSW/IVF/others (ef_search/nprobe - to scan the space where the serach should happen) - ANN to find the closest partners- Similarity Metrics to find the right partners - return the data
 
 -----------------------------------------------------------------------------------------------------------------------
