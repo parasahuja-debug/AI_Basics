@@ -260,3 +260,33 @@ Input(Vectors) - HNSW/IVF/others (ef_construction - find how many to ask before 
 Query(vectors) - HNSW/IVF/others (ef_search/nprobe - to scan the space where the serach should happen) - ANN to find the closest partners- Similarity Metrics to find the right partners - return the data
 
 -----------------------------------------------------------------------------------------------------------------------
+
+Context Window -
+
+From Stateless to Stateful: Rethinking LLMs and Agents
+
+One of the biggest mistakes we make with LLMs is assuming they can handle everything on their own - that intelligence alone will magically produce the right answers.
+
+**In reality, the real challenge is orchestration.
+
+Building an agent and getting some response out of it is easy.
+But making those responses correct, consistent, and context-aware is where the real complexity lies.
+
+This problem exists even with the most well-known LLMs:
+1. Bigger models still need strong orchestration to perform at a pro level.
+2. Smaller models also need orchestration, just with tighter constraints.
+The model size changes, but the problem doesn’t.
+
+At the core of it all is context handling:
+- The context window is finite.
+- Filling it with the right information matters more than filling it with more information.
+- Poor context management leads to hallucinations, latency, and irrelevant answers.
+
+This is where statefulness comes in:
+- Conversation summaries
+- Explicit state and decision tracking
+- Selective memory resurfacing
+- Retrieval-based context injection (RAG)
+
+Latency, cost, accuracy, and relevance are all orchestration problems, not model problems.
+LLMs are powerful but....
