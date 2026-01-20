@@ -290,3 +290,43 @@ This is where statefulness comes in:
 
 Latency, cost, accuracy, and relevance are all orchestration problems, not model problems.
 LLMs are powerful but....
+
+-----------------------------------------------------------------------------------------------------------------------
+
+Cost and How It Affects AI Agents 
+
+We often hear:
+“Just download the model and host it locally, it’s free.”
+
+That’s only partially true.
+The model file may be free, but running an agent is never free. The real cost hides in the setup and execution.
+Even a small query on a local LLM can involve millions of mathematical operations. Every token processed consumes real resources.
+
+Resources = Cost
+
+Cost that matter most - 
+1. Performance Cost - Latency / Throughput / Agent orchestration overhead
+This cost shows up as slow responses, limited concurrency, or the need for more GPUs.
+Lies within the system.
+
+2. Monetary Cost - GPUs / servers / CPU, RAM, VRAM / Ops and maintenance
+This is usually paid per day or per month, not per query.
+Lies when we are needing resources.
+In OpenAI, Claude, the cost is per token, per query and actually really high with all the servers/hardware cost included, but then it eases up quality.
+
+But yes, once you have the required GPUs:
+- Performance stabilizes
+- Latency improves
+- The infra bill still exists
+
+Cost optimization is not about choosing cheap vs expensive.
+It’s about using the right resource at the right place.
+
+There is always a tradeoff:
+- Quality vs cost
+- Latency vs accuracy
+- Flexibility vs throughput
+
+Ignoring this tradeoff doesn’t remove the cost- it just moves it elsewhere. Choose your way out wisely.
+
+-----------------------------------------------------------------------------------------------------------------------
