@@ -261,7 +261,7 @@ Query(vectors) - HNSW/IVF/others (ef_search/nprobe - to scan the space where the
 
 -----------------------------------------------------------------------------------------------------------------------
 
-Context Window -
+# Context Window -
 
 From Stateless to Stateful: Rethinking LLMs and Agents
 
@@ -293,7 +293,7 @@ LLMs are powerful but....
 
 -----------------------------------------------------------------------------------------------------------------------
 
-Cost and How It Affects AI Agents 
+# Cost and How It Affects AI Agents 
 
 We often hear:
 “Just download the model and host it locally, it’s free.”
