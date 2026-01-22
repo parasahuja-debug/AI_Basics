@@ -330,3 +330,83 @@ There is always a tradeoff:
 Ignoring this tradeoff doesn’t remove the cost- it just moves it elsewhere. Choose your way out wisely.
 
 -----------------------------------------------------------------------------------------------------------------------
+## Prompting: A Core Concept in AI Engineering
+
+Prompting is the backbone of the AI engineering ecosystem.
+Every part of an AI system derives its intent, behavior, and meaning from the prompt.
+Name any layer—reasoning, safety, routing, memory, or tools—and prompting is already there.
+
+### Why Prompting Matters
+
+The power of prompting makes it easier to:
+
+1. Understand the process by clearly defining tasks and reasoning paths.
+2. Restrict behavior and keep systems safe using constraints and guardrails.
+3. Initiate correct responses aligned with user intent.
+4. Provide contextual meaning to raw inputs.
+5. Identify and route to the right resource (tools, APIs, retrieval systems).
+6. Summarize and reason over entire conversations.
+
+Diving into AI is incomplete without diving into prompting.
+Prompting is both a technical discipline and an art—often underestimated until its impact is fully realized.
+
+Almost divine in nature:
+- Destroyer of ambiguity
+- Saviour of intent
+- Protector through constraints
+- The binding force across all components
+
+While computers operate on binary, prompting enables natural human interaction with machines.
+
+It keeps systems grounded.
+It keeps behavior up to date.
+It keeps interactions safe.
+
+You no longer program through code alone.
+You program through text, intent, and structured thought.
+
+---
+
+## Prompting Types with Examples
+
+### 1. Instruction Prompting
+    Summarize the following text in 3 bullet points.
+
+### 2. Zero-shot Prompting
+    Classify the sentiment of the following review as Positive, Negative, or Neutral.
+    Review: "The product works as expected."
+
+### 3. Few-shot Prompting
+    Review: "Amazing quality and fast delivery" → Positive
+    Review: "Not worth the price" → Negative
+    Review: "The product works as expected" →
+
+### 4. Chain-of-Thought Prompting
+    Solve the problem step by step and explain your reasoning before giving the final answer.
+
+### 5. Structural Prompting
+    Return the output in JSON format with the following fields:
+    - decision
+    - reasoning
+    - confidence
+
+### 6. Contextual Prompting
+    Using only the context below, answer the question.
+
+    Context:
+    <insert retrieved documents here>
+
+    Question:
+    What are the key risks mentioned?
+
+### 7. Role / Persona Prompting
+    You are a senior software architect.
+    Explain the difference between monolith and microservices to a beginner.
+
+### 8. Self-critic Prompting
+    Answer the question, then review your answer and correct any mistakes or gaps.
+
+### 9. Tool-augmented Prompting
+    If the question requires real-time data, call the search tool.
+    If calculation is required, call the calculator.
+    Otherwise, answer directly.
