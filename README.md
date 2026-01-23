@@ -410,3 +410,5 @@ You program through text, intent, and structured thought.
     If the question requires real-time data, call the search tool.
     If calculation is required, call the calculator.
     Otherwise, answer directly.
+
+-----------------------------------------------------------------------------------------------------------------------
