@@ -412,3 +412,214 @@ You program through text, intent, and structured thought.
     Otherwise, answer directly.
 
 -----------------------------------------------------------------------------------------------------------------------
+
+
+# Understanding an Enterprise-Grade Agentic Workflow (Layman Friendly)
+
+This document explains **how an agentic workflow is structured**, what each component does,
+and how everything fits together when we scale from a simple setup to an enterprise-grade system.
+
+You eventually would land onto this solution -
+
+Developer Mindset While Converging
+1st release - Start small (L2 ReAct loop) → quickly validate reasoning & execution
+2nd release release - Add Planner → enable multi-step tasks
+3rd release - Add Critic / Validator → ensure correctness & compliance
+4th release - Add Memory / RAG → allow persistent context
+5th release - Add Orchestrator / Multi-agent layer → scale for enterprise complexity
+
+
+The goal is clarity, not jargon.
+
+---
+
+## Big Picture (One Line Summary)
+
+An agentic workflow is **not one LLM doing everything**.
+It is a **system** where:
+- LLMs think and reason
+- Code executes and controls flow
+- Validators ensure correctness
+- Memory stores approved knowledge
+- An orchestrator keeps everything aligned
+
+---
+
+## Core Components (Plain English)
+
+### 1. Orchestrator (Top-Level Manager)
+- Entry point for every user request
+- Decides *what* needs to happen and *in what order*
+- Calls Planner, Executor, Critic, Memory, and other agents
+- Handles retries, failures, parallel tasks
+
+- Think of it as a **project manager**.
+
+---
+
+### 2. Planner (LLM)
+- Takes the user request
+- Breaks it into steps (a plan)
+- Does NOT execute anything
+- Just thinks and structures the work
+
+Example:
+- Step 1: Fetch data
+- Step 2: Analyze data
+- Step 3: Summarize results
+
+- Think of it as an **architect**.
+
+---
+
+### 3. Executor Runtime (Code, NOT an LLM)
+- This is actual application code
+- Receives the plan from Planner
+- Executes steps one by one
+- Calls tools, APIs, databases
+- Calls the Critic after execution
+- Manages state and flow
+
+- Think of it as the **worker who follows instructions**.
+
+Important:
+- Executor Runtime exists **even when Orchestrator is present**
+- Orchestrator manages Executors, Executors do the work
+
+---
+
+### 4. Step Reasoning LLM (Optional)
+- Sometimes a step needs reasoning before execution
+- Executor Runtime may call an LLM to decide:
+  - Which tool to use
+  - How to format parameters
+
+- This LLM only helps with thinking, never with execution.
+
+---
+
+### 5. Critic / Validator (LLM or Rules)
+- Checks if the output is correct, safe, compliant
+- Approves or rejects results
+- Does NOT modify data
+- Does NOT call Planner directly
+
+- Think of it as **quality control**.
+
+Important:
+- Critic is always called by the **Executor Runtime**
+- Never by the Planner
+
+---
+
+### 6. Memory / RAG (Passive Storage)
+- Stores approved information only
+- Used for context in future requests
+- Does not run LLMs
+- Read by Planner or Executor when needed
+
+- Think of it as a **verified notebook**.
+
+Rule:
+- Memory updates happen **only after Critic approval**
+
+---
+
+## Full Flow (Step-by-Step)
+
+1. User sends request
+2. Orchestrator receives request
+3. Orchestrator calls Planner (LLM)
+4. Planner returns a plan
+5. Orchestrator sends plan to Executor Runtime
+6. Executor Runtime loops through steps:
+   - (Optional) Calls LLM for step reasoning
+   - Executes tool / API
+   - Calls Critic to validate output
+   - If approved → continue
+   - If rejected → notify Orchestrator
+7. Orchestrator may trigger re-planning if needed
+8. Approved results are written to Memory
+9. Final response is sent to UI
+
+---
+
+## Visual Call Hierarchy (Text Diagram)
+
+User
+  
+  ↓
+  
+Orchestrator
+  
+  ↓
+
+
+Planner (LLM)
+  
+  ↓
+
+Executor Runtime (Code)
+  ├── Step Reasoning LLM (optional)
+  ├── Tool / API
+  └── Critic (LLM or rules)
+        ↓
+      Approval / Rejection
+
+  ↓
+
+Memory (after approval)
+
+  ↓
+
+UI Response
+
+---
+
+## Why This Structure Works for Enterprise
+
+- Clear separation of responsibilities
+- LLMs reason, code executes
+- Validation prevents bad data
+- Memory stays clean and trusted
+- Orchestrator allows scaling and parallelism
+- Easy to debug, audit, and extend
+
+---
+
+## Key Mental Model
+
+- LLMs are **brains**
+- Executor Runtime is **muscle**
+- Critic is **quality assurance**
+- Memory is **trusted storage**
+- Orchestrator is **control tower**
+
+This separation is what makes agentic systems reliable at scale.
+
+---
+##Another flow
+
+**Orchestrator-Led Multi-Agent Pipeline** is an agentic architecture where a central orchestrator governs planning, execution, validation, and memory through specialized agents. LLMs are embedded within agents for reasoning and validation, while execution and flow control remain deterministic and auditable
+
+1. Orchestrator recieves the input(main LLM)
+2. Sends to Planner Agent for Planning(LLM involved- for reasoning and Plan)
+3. Planner returns to Orhchestrator
+4. Orchestrator sends to Action Agent
+5. Action Agent (Agent LLM that routes)
+   Calls MCP server(internal LLM or just tools)
+   Calls RAG agent(internal LLM)
+6. Action Agent returns data back to Orchestrator
+7. Orchestrator sends it to Critic Agent for Validation(LLM involved)
+8. Critic Agent approves/rejects response back to Orchestrator
+9a. Orchestrator if gets approve sends to 
+   Memory agent (Async)
+   Response to UI
+9b. Orchestrator if gets rejects sends to
+   Replanning
+
+There are other Agentic workflows as well where :
+1. Executor Runtime controls the whole process - running tools and calling LLM for reasoning and then formulates response
+2. LLM that does it all - calling tools and orchestrating response
+
+------------------------------------------------------------------------------------------------------------------------------------
