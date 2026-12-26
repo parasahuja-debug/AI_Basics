@@ -1,0 +1,219 @@
+# How an LLM Generates Two Words from "I love"
+
+This guide follows "I love" through a tiny 2-layer model as it generates "you", then "so". The terms are explained in `1-ai-terminology.md`.
+
+```text
+Text → Tokenizer → Token IDs → Embedding layer → Vectors
+     → Neural network layers → Scores → Next token → Tokenizer → Text
+```
+
+## Names used
+
+| Name | Meaning |
+|---|---|
+| `L1`, `L2` | Layer 1, layer 2 |
+| `WQ(L1)`, `WK(L1)`, `WV(L1)` | Layer 1's weight matrices for Q, K and V |
+| `q1`, `k1`, `v1` | Layer 1 vectors for token 1 ("I") |
+| `q1'`, `k1'`, `v1'` | Layer 2 vectors for token 1 |
+| `out1_L1` | Layer 1's output for token 1 |
+
+Token 1 is "I", token 2 is "love" and token 3 is "you".
+
+**Within a layer, every token uses the same WQ, WK and WV. Each layer has its own set.**
+
+The attention percentages below are made up to show the method.
+
+## The 7 steps in every layer
+
+1. Multiply the input by WQ, WK and WV to get q, k and v.
+2. Add k and v to this layer's KV cache.
+3. Take the dot product of q with every key in the cache.
+4. Scale the scores: divide by the square root of the key size.
+5. Apply softmax, which turns the scores into weights that add up to 1.
+6. Multiply each value by its weight and add them up. This is the weighted sum.
+7. Pass the result through the feed-forward sublayer, which has its own weights. This gives the layer's output.
+
+## Stage 1: Prefill (read "I love")
+
+### Layer 1
+
+The input is each token's embedding vector.
+
+**Token 1: "I"**
+
+```text
+q1 = I_embedding × WQ(L1)
+k1 = I_embedding × WK(L1)
+v1 = I_embedding × WV(L1)
+
+KV cache L1  = (k1, v1)
+Score        = q1 · k1
+Scale, softmax → 1.0        (only one score, so always 1)
+Weighted sum = 1.0 × v1 = v1
+Feed-forward → out1_L1
+```
+
+**Token 2: "love"**
+
+```text
+q2 = love_embedding × WQ(L1)
+k2 = love_embedding × WK(L1)
+v2 = love_embedding × WV(L1)
+
+KV cache L1  = (k1, v1), (k2, v2)
+Scores       = q2 · k1,  q2 · k2
+Scale, softmax → 0.3, 0.7
+Weighted sum = 0.3 × v1 + 0.7 × v2
+Feed-forward → out2_L1
+```
+
+"love" now also carries information from "I".
+
+### Layer 2
+
+The steps are the same, but the input is **layer 1's output**, not the embedding.
+
+**Token 1: "I"**
+
+```text
+q1' = out1_L1 × WQ(L2)
+k1' = out1_L1 × WK(L2)
+v1' = out1_L1 × WV(L2)
+
+KV cache L2  = (k1', v1')
+Score        = q1' · k1'
+Scale, softmax → 1.0
+Weighted sum = 1.0 × v1' = v1'
+Feed-forward → out1_L2
+```
+
+**Token 2: "love"**
+
+```text
+q2' = out2_L1 × WQ(L2)
+k2' = out2_L1 × WK(L2)
+v2' = out2_L1 × WV(L2)
+
+KV cache L2  = (k1', v1'), (k2', v2')
+Scores       = q2' · k1',  q2' · k2'
+Scale, softmax → 0.4, 0.6
+Weighted sum = 0.4 × v1' + 0.6 × v2'
+Feed-forward → out2_L2
+```
+
+## Stage 2: Predict the first new token
+
+Use the **last layer's output for the last token**. Here that is `out2_L2`, for "love".
+
+```text
+out2_L2 × LM head → one score per vocabulary token → softmax → "you"
+```
+
+The **LM head** is a weight matrix that belongs to the whole model, not to one layer. Its shape is hidden size × vocabulary size.
+
+| | Hidden size | Vocabulary size | LM head |
+|---|---|---|---|
+| Toy model | 4 | 6 | 4 × 6 |
+| Example of a real model | 4,096 | 100,000 | 4,096 × 100,000 |
+
+Each column represents one token in the model's internal space (4 numbers here). The best match with the output vector gets the highest score.
+
+### Example with numbers
+
+Suppose `out2_L2 = [1, 0.5, -0.5, 1]`.
+
+| Token | Its LM head column | Score | Probability |
+|---|---|---|---|
+| I | [0, 1, 0, -1] | -0.5 | 1% |
+| love | [1, 0, 1, 0] | 0.5 | 3% |
+| **you** | **[2, 1, -1, 1]** | **4.0** | **90%** |
+| so | [0, 0, 2, 1] | 0.0 | 2% |
+| much | [0, 1, 0, 0] | 0.5 | 3% |
+| `<end>` | [-1, 0, 0, 1] | 0.0 | 2% |
+
+Percentages are rounded. The score for "you" is:
+
+```text
+(1 × 2) + (0.5 × 1) + (-0.5 × -1) + (1 × 1) = 4.0
+```
+
+**First new word: "you"**
+
+Picking the highest score every time is called **greedy decoding**. Many LLMs instead sample from the likely tokens, so answers can vary. **Temperature** controls how much.
+
+## Stage 3: Decode (process "you")
+
+Only the new token goes through the layers. The keys and values for "I" and "love" are already in the cache.
+
+### Layer 1
+
+```text
+q3 = you_embedding × WQ(L1)
+k3 = you_embedding × WK(L1)
+v3 = you_embedding × WV(L1)
+
+KV cache L1  = (k1, v1), (k2, v2), (k3, v3)
+Scores       = q3 · k1,  q3 · k2,  q3 · k3
+Scale, softmax → A, B, C        (A + B + C = 1)
+Weighted sum = A × v1 + B × v2 + C × v3
+Feed-forward → out3_L1
+```
+
+### Layer 2
+
+A', B' and C' are new weights, calculated from layer 2's own scores.
+
+```text
+q3' = out3_L1 × WQ(L2)
+k3' = out3_L1 × WK(L2)
+v3' = out3_L1 × WV(L2)
+
+KV cache L2  = (k1', v1'), (k2', v2'), (k3', v3')
+Scores       = q3' · k1',  q3' · k2',  q3' · k3'
+Scale, softmax → A', B', C'
+Weighted sum = A' × v1' + B' × v2' + C' × v3'
+Feed-forward → out3_L2
+```
+
+## Stage 4: Predict the second new token
+
+Suppose `out3_L2 = [0, 0.5, 1.5, 0.5]`. Multiply it by the same LM head:
+
+| Token | Score | Probability |
+|---|---|---|
+| I | 0.0 | 2% |
+| love | 1.5 | 10% |
+| you | -0.5 | 1% |
+| **so** | **3.5** | **78%** |
+| much | 0.5 | 4% |
+| `<end>` | 0.5 | 4% |
+
+**Second new word: "so"**
+
+The text is now "I love you so". The model repeats stages 3 and 4 until it predicts `<end>` or reaches a length limit.
+
+## Prefill and decode compared
+
+| | Prefill | Decode |
+|---|---|---|
+| Processes | The whole prompt | One new token at a time |
+| KV cache | Filled for the first time | One new entry per layer each time |
+| Here | "I love" gives "you" | "you" gives "so" |
+
+This guide shows "I" and then "love" to make it easier to follow. Real models process the whole prompt together during prefill, or in large chunks.
+
+## What this toy model leaves out
+
+- **Position information:** tells the model the order of the tokens.
+- **Multi-head attention:** each layer runs several attentions side by side and combines them.
+- **Residual connections:** each sublayer's input is added back to its output.
+- **Normalization:** keeps the numbers in a stable range.
+
+## Quick revision
+
+1. The tokenizer turns text into token IDs.
+2. The embedding layer turns each ID into a vector.
+3. In each layer, attention mixes in information from earlier tokens, then feed-forward transforms it.
+4. The KV cache saves each layer's keys and values.
+5. The last token's final output × LM head gives a score for every vocabulary token.
+6. One token is chosen, added to the text, and the process repeats.
