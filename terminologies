@@ -1,0 +1,130 @@
+# AI Terminology
+
+The key terms for understanding how an LLM works. Read this first, then `2-llm-word-generation.md`.
+
+## Training and parameters
+
+| Term | Meaning |
+|---|---|
+| Training | The model learns its parameters from data |
+| Parameters | Numbers inside the model, learned during training |
+| Weights | Parameters that decide how much each input matters. They are almost all of the parameters. |
+| Bias | An extra number added to shift the result |
+| Inference | Using the learned parameters to generate answers. The parameters do not change. |
+
+```text
+Parameters = Weights + Biases
+output     = (input × weight) + bias
+```
+
+People often say "weights" when they mean all the parameters. Many modern LLMs use few or no biases.
+
+## Tokens and the tokenizer
+
+| Term | Meaning |
+|---|---|
+| Token | A piece of text the LLM processes: a word, part of a word, a character or punctuation |
+| Tokenizer | Splits text into tokens and gives their token IDs. It also turns IDs back into text. |
+| Vocabulary | The tokenizer's fixed dictionary, mapping every known token to an ID |
+
+- The vocabulary is built from data **before** the main model is trained, then stays fixed.
+- Different model families often use different tokenizers. The same sentence could be 10 tokens in one model and 12 in another.
+- A few research models skip the tokenizer and read raw bytes or characters.
+
+| Model | Vocabulary size (approx.) |
+|---|---|
+| BERT | 30,000 |
+| GPT-2 | 50,000 |
+| GPT-4 | 100,000 (1 lakh) |
+| GPT-4o | 200,000 (2 lakh) |
+
+## Embeddings
+
+An **embedding** is a vector (a list of numbers) that represents meaning. The term is used in two places:
+
+| | Embedding layer | Embedding model |
+|---|---|---|
+| What it is | The first layer inside a model | A complete model |
+| Input | Token IDs | Text |
+| Output | One vector **per token** | Usually one vector for the **whole text** |
+| Used for | Feeding the neural network | Search, RAG, finding similar text |
+
+## Embedding model and LLM
+
+```text
+Embedding model (text to vector)
+Text → Tokens and IDs → Embedding layer → Neural network
+     → Combine into one vector
+
+LLM (text to text)
+Text → Tokens and IDs → Embedding layer → Neural network
+     → Predict next token → repeat → Text
+```
+
+Both come with their own tokenizer. Tokens are turned into vectors only **inside** the LLM or embedding model, not by the tokenizer.
+
+## fastembed
+
+A lightweight Python library that runs embedding models on your own machine.
+
+- It works without a GPU.
+- It does not need a heavy framework such as PyTorch. It uses ONNX Runtime.
+- It downloads the model and runs it, including the tokenizer.
+- If you don't name a model, it uses `BAAI/bge-small-en-v1.5`.
+
+```python
+from fastembed import TextEmbedding
+
+model = TextEmbedding()
+vectors = list(model.embed(["I love you"]))
+```
+
+## Neural network
+
+The "brain" of the model: layers of connected nodes. The weights are inside it.
+
+1. It takes the input vectors.
+2. It transforms them layer by layer, using the weights.
+3. It produces an output. In an LLM, this becomes a score for every token in the vocabulary.
+
+## Attention
+
+Attention is a mechanism inside the neural network. It lets each token look at other tokens and decide how relevant each one is. In an LLM that generates text, a token sees only itself and **earlier** tokens.
+
+Each token gets three vectors:
+
+| Vector | Simple meaning |
+|---|---|
+| Query (Q) | What am I looking for? |
+| Key (K) | What do I contain? |
+| Value (V) | What information do I pass on? |
+
+## KV cache
+
+The KV cache stores the keys and values of tokens already processed, so they are not calculated again for each new token.
+
+- Every layer has its own KV cache.
+- Queries are not stored, because each is needed only once.
+
+## Terms used in the generation process
+
+| Term | Meaning |
+|---|---|
+| Layer | One processing stage of the network. In an LLM it contains attention and a feed-forward sublayer. |
+| WQ, WK, WV | Weight matrices that produce the query, key and value vectors. Each layer has its own set. |
+| Dot product | Multiply two vectors number by number and add the results. A higher score means a stronger match. |
+| Scaling | Dividing the scores by the square root of the key size, to keep them from getting too large |
+| Softmax | Turns scores into positive numbers that add up to 1 |
+| Attention weights | The softmax results: how much each token counts. Calculated fresh each time, not learned parameters. |
+| Weighted sum | Each value vector × its attention weight, all added together |
+| Feed-forward sublayer | The part of a layer after attention. It has its own weights and transforms each token separately. |
+| Hidden size | How many numbers are in each token's vector inside the model |
+| LM head | The weight matrix that turns the final vector into one score per vocabulary token |
+| Logits | The raw scores from the LM head, before softmax |
+| Prefill | Processing the whole prompt and filling the KV cache |
+| Decode | Processing one new token at a time, using the KV cache |
+| Greedy decoding | Always picking the token with the highest score |
+| Sampling | Picking randomly from the likely tokens, so answers can vary |
+| Temperature | Controls how random sampling is. Lower means more predictable. |
+
+Next: `2-llm-word-generation.md` shows these terms working together.
