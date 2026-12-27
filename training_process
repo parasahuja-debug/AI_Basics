@@ -1,0 +1,386 @@
+# How an LLM Is Trained: One Full Step with Numbers
+
+This guide follows "I love" through one training step, from the embeddings to a
+changed weight. The terms are explained in `1-ai-terminology.md`.
+
+```text
+1. Forward pass      → make a prediction
+2. Loss              → measure how wrong it is
+3. Backpropagation   → find how each weight affected the loss
+4. Gradient descent  → change the weights a little
+Repeat many times
+```
+
+## The idea in a small example
+
+The training sentence is "I love you". The model reads "I love" and should
+predict "you".
+
+- **Forward pass**: The model gives: you 55%, well 30%, cat 15%
+- **Loss**: `-ln(0.55) = 0.6`
+- **Backpropagation**: Finds each weight's gradient
+- **Gradient descent**: Changes the weights so "you" gets a higher probability
+  next time
+
+The more probability the correct word gets, the lower the loss:
+
+| Probability of the correct word | Loss |
+|---|---|
+| 10% | 2.30 |
+| 55% | 0.60 |
+| 90% | 0.11 |
+| 100% | 0 |
+
+The rest of this guide works through a complete example with its own numbers.
+
+# The full worked example
+
+## Setup
+
+- 2 layers, vector size 4
+- Vocabulary: you, well, cat
+- Input: "I love"
+
+| Input token | Target (correct next word) |
+|---|---|
+| I | well |
+| love | you |
+
+Training makes a prediction at **every** token, not only the last. In real text,
+the target after "I" would be "love". This toy vocabulary has only three words,
+so "well" is used instead.
+
+Numbers are shown rounded, but calculated with full precision. `diag(...)` means
+a matrix with those numbers on the diagonal and 0 everywhere else.
+
+# Step 1: Forward pass
+
+## 1.1 Embeddings
+
+```text
+e_I    = [0.1, 0.2, 0.0, 0.3]
+e_love = [0.4, 0.1, 0.2, 0.0]
+```
+
+## 1.2 Layer 1: Q, K and V
+
+```text
+WQ1 = diag(0.5, 0.5, 0.5, 0.5)
+WK1 = diag(0.3, 0.3, 0.3, 0.3)
+WV1 = diag(0.2, 0.3, 0.5, 1.0)
+```
+
+| | "I" | "love" |
+|---|---|---|
+| q = e × WQ1 | [0.05, 0.10, 0, 0.15] | [0.20, 0.05, 0.10, 0] |
+| k = e × WK1 | [0.03, 0.06, 0, 0.09] | [0.12, 0.03, 0.06, 0] |
+| v = e × WV1 | [0.02, 0.06, 0, 0.30] | [0.08, 0.03, 0.10, 0] |
+
+## 1.3 Layer 1: Attention
+
+**"I"** sees only itself, because of causal masking. Its attention weight is 1.
+
+```text
+z_I = 1.0 × v_I = [0.02, 0.06, 0, 0.30]
+```
+
+**"love"** sees "I" and itself.
+
+```text
+q_love · k_I    = 0.0090
+q_love · k_love = 0.0315
+
+Scale (÷ √4 = 2) → 0.0045, 0.01575
+Softmax          → 0.4972, 0.5028
+
+z_love = 0.4972 × v_I + 0.5028 × v_love
+       = [0.0502, 0.0449, 0.0503, 0.1492]
+```
+
+## 1.4 Layer 1: Feed-forward
+
+To keep it small, this example uses 4 × 4 matrices, so it does not expand the
+vector. Real models usually do.
+
+```text
+W1_FF1 = [ 0.4,  0.2, -0.3,  0.1]
+         [-0.2,  0.5,  0.1,  0.3]
+         [ 0.3, -0.1,  0.4, -0.2]
+         [ 0.1,  0.3, -0.4,  0.5]
+
+W2_FF1 = [ 0.5,  0.2, -0.1,  0.3]
+         [ 0.1,  0.4,  0.3, -0.2]
+         [-0.3,  0.1,  0.5,  0.2]
+         [ 0.2, -0.3,  0.1,  0.4]
+```
+
+```text
+"I"
+z × W1_FF1 = [0.0260, 0.1240, -0.1200, 0.1700]
+ReLU       = [0.0260, 0.1240,  0,      0.1700]
+× W2_FF1   = [0.0594, 0.0038,  0.0516, 0.0510]   = out_I_L1
+
+"love"
+z × W1_FF1 = [0.0411, 0.0722, -0.0501, 0.0830]
+ReLU       = [0.0411, 0.0722,  0,      0.0830]
+× W2_FF1   = [0.0444, 0.0122,  0.0259, 0.0311]   = out_love_L1
+```
+
+## 1.5 Layer 2: Q, K and V
+
+The input is now layer 1's output.
+
+```text
+WQ2 = diag(0.4, 0.4, 0.4, 0.4)
+WK2 = diag(0.25, 0.25, 0.25, 0.25)
+WV2 = diag(0.5, 0.2, 0.3, 0.1)
+```
+
+- **q**
+  - "I": [0.02376, 0.00152, 0.02064, 0.02040]
+  - "love": [0.01775, 0.00488, 0.01034, 0.01244]
+- **k**
+  - "I": [0.01485, 0.00095, 0.01290, 0.01275]
+  - "love": [0.01109, 0.00305, 0.00646, 0.00777]
+- **v**
+  - "I": [0.02970, 0.00076, 0.01548, 0.00510]
+  - "love": [0.02218, 0.00244, 0.00776, 0.00311]
+
+## 1.6 Layer 2: Attention
+
+```text
+"I"
+z_I = v_I = [0.02970, 0.00076, 0.01548, 0.00510]
+
+"love"
+q_love · k_I    = 0.000560
+q_love · k_love = 0.000375
+Scale           → 0.000280, 0.000188
+Softmax         → 0.50002, 0.49998
+z_love = [0.02594, 0.00160, 0.01162, 0.00410]
+```
+
+The split is almost 50/50 because the two scores are nearly equal. The model has
+not learned what to focus on yet.
+
+## 1.7 Layer 2: Feed-forward
+
+```text
+W1_FF2 = [ 0.5, -0.3,  0.2,  0.1]
+         [ 0.1,  0.4, -0.2,  0.3]
+         [-0.4,  0.2,  0.5, -0.1]
+         [ 0.2,  0.1, -0.3,  0.4]
+
+W2_FF2 = [ 0.6,  0.1, -0.2,  0.3]
+         [ 0.2,  0.5,  0.1, -0.1]
+         [-0.1,  0.3,  0.4,  0.2]
+         [ 0.3, -0.2,  0.1,  0.5]
+```
+
+```text
+"I"
+z × W1_FF2 = [0.009754, -0.005000, 0.011998, 0.003690]
+ReLU       = [0.009754,  0,        0.011998, 0.003690]
+× W2_FF2   = [0.005760,  0.003837, 0.003217, 0.007171]   = out_I_L2
+
+"love"
+z × W1_FF2 = [0.009304, -0.004408, 0.009446, 0.003554]
+ReLU       = [0.009304,  0,        0.009446, 0.003554]
+× W2_FF2   = [0.005704,  0.003054, 0.002273, 0.006458]   = out_love_L2
+```
+
+## 1.8 LM head
+
+The shape is 4 × 3: vector size × vocabulary size. Each **column** is one word.
+
+```text
+            you   well   cat
+LM head = [ 0.6,  0.4, -0.3]
+          [ 0.3, -0.1,  0.2]
+          [-0.2,  0.5,  0.1]
+          [ 0.1,  0.2, -0.4]
+```
+
+```text
+[1 × 4] × [4 × 3] = [1 × 3], so three logits per token
+```
+
+| | you | well | cat |
+|---|---|---|---|
+| Logits for "I" | 0.00468 | 0.00496 | -0.00351 |
+| Logits for "love" | 0.00453 | 0.00440 | -0.00346 |
+
+## 1.9 Softmax
+
+| | you | well | cat |
+|---|---|---|---|
+| After "I" | 33.42% | **33.43%** (target) | 33.15% |
+| After "love" | **33.42%** (target) | 33.42% | 33.16% |
+
+Every word gets about one third: the untrained model is only guessing.
+
+# Step 2: Loss
+
+```text
+loss_I    = -ln(0.3343) = 1.0957
+loss_love = -ln(0.3342) = 1.0959
+
+Average loss = 1.0958
+```
+
+Pure guessing between 3 words gives `-ln(1/3) = 1.0986`, so this model is barely
+better than guessing.
+
+# Step 3: Backpropagation
+
+Backpropagation finds the gradient of every weight, working backward:
+
+```text
+Loss → LM head → Layer 2 feed-forward → Layer 2 attention
+     → Layer 1 feed-forward → Layer 1 attention → Embeddings
+```
+
+| Gradient | Meaning | What happens to the weight |
+|---|---|---|
+| Negative | Increasing the weight lowers the loss | It goes up |
+| Positive | Increasing the weight raises the loss | It goes down |
+| Zero | Changing it slightly makes no difference | It stays the same |
+
+## One weight in detail
+
+Take the first number in `W2_FF2` (row 1, column 1). Its value is **0.6**.
+
+**a) How wrong was each prediction?**
+
+For each word, the error is `probability - target`. The target is 1 for the
+correct word and 0 for the others.
+
+| | you | well | cat |
+|---|---|---|---|
+| "love" | 0.3342 - 1 | 0.3342 | 0.3316 |
+| "I" | 0.3342 | 0.3343 - 1 | 0.3315 |
+
+**b) Pass the error back through the LM head**
+
+This weight affects only the first number of each output vector, so use the LM
+head's first row: 0.6, 0.4, -0.3. Divide by 2 because the loss is the average
+over 2 tokens.
+
+```text
+love: [(0.3342 - 1)(0.6) + (0.3342)(0.4) + (0.3316)(-0.3)] ÷ 2 = -0.1826
+I:    [(0.3342)(0.6) + (0.3343 - 1)(0.4) + (0.3315)(-0.3)] ÷ 2 = -0.0826
+```
+
+**c) Multiply by the number that entered this weight**
+
+That is the first number after ReLU in layer 2, for each token.
+
+```text
+gradient = (-0.1826 × 0.009304) + (-0.0826 × 0.009754)
+         = -0.002505
+```
+
+# Step 4: Gradient descent
+
+```text
+new weight = old weight - (learning rate × gradient)
+           = 0.6 - (0.01 × -0.002505)
+           = 0.600025
+```
+
+The gradient was negative, so the weight went up a little.
+
+## Before and after: W2_FF2
+
+| Row | Before | After |
+|---|---|---|
+| 1 | [0.6, 0.1, -0.2, 0.3] | [0.600025, 0.099996, -0.199998, 0.300017] |
+| 2 | [0.2, 0.5, 0.1, -0.1] | [0.2, 0.5, 0.1, -0.1] |
+| 3 | [-0.1, 0.3, 0.4, 0.2] | [-0.099973, 0.299994, 0.400006, 0.200020] |
+| 4 | [0.3, -0.2, 0.1, 0.5] | [0.300010, -0.200001, 0.100001, 0.500007] |
+
+Row 2 did not change. ReLU turned its input into 0 for both tokens, so its
+gradient is 0.
+
+## Before and after: LM head
+
+| Row | Before (you, well, cat) | After |
+|---|---|---|
+| 1 | [0.6, 0.4, -0.3] | [0.600009, 0.400010, -0.300019] |
+| 2 | [0.3, -0.1, 0.2] | [0.300004, -0.099992, 0.199989] |
+| 3 | [-0.2, 0.5, 0.1] | [-0.199998, 0.500007, 0.099991] |
+| 4 | [0.1, 0.2, -0.4] | [0.100010, 0.200013, -0.400023] |
+
+All the "you" and "well" weights went up, and all the "cat" weights went down.
+"Cat" was never a correct answer.
+
+## The other weights
+
+Every other matrix and the embeddings are updated in the same step, with the
+same rule. This table shows the largest gradient in each one:
+
+| Weights | Largest gradient (size) |
+|---|---|
+| LM head | 0.0023 |
+| W2_FF2 | 0.0027 |
+| W1_FF2 | 0.0055 |
+| WV2 | 0.0067 |
+| WQ2, WK2 | 0.000000004 or less |
+| W2_FF1 | 0.0087 |
+| W1_FF1 | 0.0099 |
+| WV1 | 0.0043 |
+| WQ1, WK1 | 0.0000005 or less |
+| Embeddings | 0.0078 |
+
+The Q and K gradients are tiny because all the numbers in this example are
+small, so changing the attention scores hardly affects the output.
+
+# Did it learn?
+
+After one step:
+
+| | Loss |
+|---|---|
+| Before | 1.095809 |
+| After | 1.095801 |
+
+That is a tiny improvement, which is normal for one step. This is the result of
+repeating the process on the same example, with a larger learning rate of 0.1:
+
+| Steps | Loss |
+|---|---|
+| 0 | 1.0958 |
+| 100 | 0.8331 |
+| 1,000 | 0.5271 |
+| 2,000 | 0.0001 |
+
+By then the model predicts "well" after "I" and "you" after "love" almost
+perfectly. It has **memorized** one example. Real models train on huge amounts
+of varied text, so that they learn general patterns instead.
+
+# Training and generation compared
+
+| | Training | Generation (inference) |
+|---|---|---|
+| Forward pass | Yes | Yes |
+| Predictions used | At every token | Only at the last token |
+| Correct answer known | Yes | No |
+| Loss and backpropagation | Yes | No |
+| Weights change | Yes | No |
+| KV cache | Normally not needed | Used |
+
+# What this toy example leaves out
+
+- Position information, multi-head attention, residual connections and
+  normalization.
+- **Batches:** real training averages the gradients over many examples per step.
+- **Optimizers:** real models usually use Adam or AdamW, improved forms of
+  gradient descent.
+
+# Quick revision
+
+1. The forward pass gives a probability for each word.
+2. Loss measures how little probability the correct word got.
+3. Backpropagation finds each weight's gradient.
+4. Gradient descent moves each weight a small step against its gradient.
+5. Repeating this makes the correct words more likely.
