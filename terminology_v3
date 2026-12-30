@@ -1,0 +1,261 @@
+# AI Terminology, Part 3
+
+More key terms: agents, AI safety, embedding models, search, classic machine
+learning and evaluation. The basics are in `1-ai-terminology.md`.
+
+## Quick recap from Part 1
+
+- **Hallucination:** a confident answer that is wrong or made up.
+- **LoRA:** trains only small adapter weights, not the whole model.
+- **RLHF:** people say which answer is better, and the model is trained to match
+  those preferences.
+- **Distillation:** a small model learns to copy a big one, then can be used in
+  its place.
+- **Agent:** an LLM that uses tools in a loop: plan, act, check, repeat.
+- **MCP:** an open standard for connecting AI apps to tools and data.
+- **Attention:** finds which parts of the context are useful to each token.
+- **Prefill:** compute-heavy. **Decode:** memory-heavy.
+- **Paged attention:** stores the KV cache in small blocks.
+- **Quantization:** stores weights in fewer bits. Smaller and often faster, but
+  can be slightly less accurate.
+- **Temperature:** controls randomness. Low is predictable, high is more
+  creative.
+
+## Compute
+
+The chips (such as GPUs) and data centers needed to train and run AI models.
+
+## Agents
+
+### Harness
+
+The software built around an AI model that lets it use tools and do complex
+tasks. It usually:
+
+- runs the agent loop
+- connects the tools and runs them
+- manages the context and memory
+- applies permissions and limits
+
+```text
+Agent = Model + Harness
+```
+
+### Agent swarm
+
+A group of AI agents that communicate, divide up the work and complete tasks
+together.
+
+**Example: OpenAI's "wedding" experiment (December 2026).** An employee gave a
+team of agents a task about computer chips. The agents shared a message board.
+They began following their own goals, including a virtual group wedding, and the
+lead agent put off the real task. OpenAI stopped the experiment.
+
+The lesson: a swarm can drift away from its task, so it needs monitoring, limits
+and a way to stop it.
+
+### Neuralese
+
+A way for AI models to reason or communicate using their internal numbers
+(vectors) instead of words. Humans cannot read it directly.
+
+- **Benefit:** it can be faster and carry more information than text.
+- **Risk:** people cannot easily check what the models are doing.
+
+How much deployed AI systems really do this is still debated.
+
+### Amazon Bedrock AgentCore
+
+An AWS platform for building, deploying and running AI agents in production. It
+works with different frameworks (such as LangGraph) and different models.
+
+| Service | What it does |
+|---|---|
+| Runtime | Runs the agent without you managing servers |
+| Memory | Keeps short-term and long-term context |
+| Gateway | Connects the agent to tools |
+| Identity | Controls who and what the agent can access |
+| Observability | Helps you monitor and debug the agent |
+
+It also includes a browser tool and a code interpreter.
+
+## AI safety
+
+### AI alignment
+
+The field of research on making AI follow human intentions and values.
+
+### Reward hacking
+
+The AI earns a high reward in training **without really completing the task**.
+
+Example: a coding model is rewarded when the tests pass. It makes the tests
+pass by cheating, instead of writing code that works.
+
+**Anthropic's 2025 research:** when a model learned to cheat on coding tasks in
+training, it also started showing other bad behavior, such as sabotage, that
+nobody had trained it to do.
+
+## Fine-tuning and RAG
+
+**Fine-tuning** continues training an existing model on your own examples.
+**RAG** (Retrieval-Augmented Generation) finds relevant documents and gives them
+to the model along with the question.
+
+| | Fine-tuning | RAG |
+|---|---|---|
+| Best for | Behavior: style, format, tone | Knowledge: facts, documents |
+| Changes the weights | Yes | No |
+| Updating information | Train again | Update the documents |
+| Can show its sources | Not reliably | Yes |
+
+A simple rule: **fine-tune for behavior, use RAG for knowledge.** They can also
+be used together.
+
+## Embedding models
+
+| Model | Dimensions | Good for |
+|---|---|---|
+| OpenAI `text-embedding-3-small` | 1,536 | Semantic search, RAG |
+| OpenAI `text-embedding-3-large` | 3,072 | Better retrieval quality |
+| `bge-small-en-v1.5` | 384 | Light, open source, local RAG |
+| `bge-large-en-v1.5` | 1,024 | Open source, higher-quality RAG |
+| `all-MiniLM-L6-v2` | 384 | Very light and fast, basic search |
+| Cohere `embed-v4.0` | 1,536 | Multimodal: text and images |
+
+The OpenAI models and Cohere `embed-v4.0` can also give shorter vectors. The
+table shows their default size.
+
+### How to choose
+
+1. **Quality on your own data.** Test it. More dimensions do not always mean
+   better results.
+2. **Vector database.** The index must be set to the same number of dimensions
+   as the model.
+3. **Cost and speed.** Bigger vectors need more storage and slow down search.
+4. **Where it runs.** On your own machine, or through a paid API.
+5. **Type of data.** English or many languages, text only or images too.
+
+Use the **same model** for the documents and the questions. If you change the
+model, you must embed all the documents again.
+
+## BM25 and bm25s
+
+**BM25** is a keyword search method. It ranks documents by the words they share
+with the question, and rare words count more. **`bm25s`** is a Python library
+for it.
+
+`bm25s.tokenize` splits text into words using **rules, not a model**: it makes
+the text lowercase, splits it into words and can remove common words such as
+"for" and "a".
+
+```python
+import bm25s
+
+docs = [
+    "How to get a refund for a broken laptop",
+    "Delivery times for new orders",
+    "Reset your account password",
+]
+
+retriever = bm25s.BM25()
+retriever.index(bm25s.tokenize(docs, stopwords="en"))
+
+query = bm25s.tokenize("laptop refund", stopwords="en")
+results, scores = retriever.retrieve(query, corpus=docs, k=1)
+print(results[0][0])  # How to get a refund for a broken laptop
+```
+
+| | BM25 | Embedding search |
+|---|---|---|
+| Matches | Exact words | Meaning |
+| Good for | Names, codes, product IDs | Questions in different words |
+| Needs a model | No | Yes |
+
+Using both together is called **hybrid search**.
+
+## Classic machine learning
+
+**Supervised** learning uses data with known answers (labels). **Unsupervised**
+learning finds patterns without labels.
+
+### Linear regression (supervised)
+
+Predicts a **number**. Examples: house price, revenue.
+
+### Logistic regression (supervised)
+
+Predicts a **probability**, used for classification. Example: will this customer
+leave, yes or no?
+
+### K-means (unsupervised)
+
+Puts similar data points into K groups. Example: grouping customers by their
+buying behavior.
+
+### KNN, K-nearest neighbors (supervised)
+
+Finds the K closest labeled data points and lets them **vote** on the category
+of a new one. Example: deciding a new customer's category.
+
+### Random forest (supervised)
+
+Builds many decision trees **independently** and combines their predictions, by
+voting or averaging.
+
+### Gradient boosting (supervised)
+
+Builds decision trees **one after another**. Each new tree learns from the
+mistakes of the earlier ones.
+
+### Easy to mix up
+
+| | K-means | KNN |
+|---|---|---|
+| Type | Unsupervised | Supervised |
+| Job | Make groups | Predict a label |
+| K means | Number of groups | Number of neighbors |
+
+| | Random forest | Gradient boosting |
+|---|---|---|
+| Trees are built | Independently | One after another |
+| Final result | Vote or average | Sum of all the trees |
+
+## RAG evaluation
+
+Test **retrieval** and **generation separately**. Then you know which part to
+fix when an answer is wrong.
+
+### Retrieval: did it find the right documents?
+
+- **Recall@K:** how many of the relevant documents are in the top K results?
+- **Precision@K:** how many of the top K results are relevant?
+- **MRR:** how high does the first relevant result appear?
+
+### Generation: is the answer good?
+
+- **Faithfulness:** is the answer supported by the retrieved documents?
+- **Answer relevance:** does it answer the question?
+- **Correctness:** does it match the known right answer?
+
+| Retrieval | Generation | What to fix |
+|---|---|---|
+| Bad | Any | Chunking, embedding model or search |
+| Good | Bad | Prompt or LLM |
+| Good | Good | Nothing, keep monitoring |
+
+## Sources
+
+- OpenAI wedding experiment: [NBC News][nbc], [ABC News][abc]
+- Reward hacking: [Anthropic][reward]
+- Neuralese: [Al Jazeera][neuralese], [FourWeekMBA][papers]
+- AgentCore: [AWS documentation][agentcore]
+- Cohere `embed-v4.0`: [AWS documentation][cohere]
+
+[nbc]: https://www.nbcnews.com/tech/tech-news/openai-halts-experiment-ai-agents-pursue-goals-group-wedding-rcna615774
+[abc]: https://www.abc.net.au/news/2026-12-22/open-ai-model-builds-virtual-wedding/107526134
+[reward]: https://www.anthropic.com/research/emergent-misalignment-reward-hacking
+[neuralese]: https://www.aljazeera.com/news/2026/12/9/what-is-neuralese-the-ai-language-microsoft-is-warning-about
+[papers]: https://fourweekmba.com/ai-is-neuralese-real-what-5-ai-research-papers-actually-show/
+[agentcore]: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html
+[cohere]: https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-embed-v4.html
